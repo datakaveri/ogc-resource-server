@@ -2858,12 +2858,15 @@ public class ApiServerVerticle extends AbstractVerticle {
 
     JsonObject requestBody = paramsFromOasValidation.body().getJsonObject();
 
-    if (!requestBody.getString("id").equalsIgnoreCase(itemId)) {
+    /* PATCH body fields are all optional (patchItem schema): validate id/type only when present */
+    String bodyItemId = requestBody.getString("id");
+    if (bodyItemId != null && !bodyItemId.equalsIgnoreCase(itemId)) {
       routingContext.fail(new OgcException(400, "Bad Request", "Item id in request body does not match with id in " +
           "URI"));
       return;
     }
-    if (!requestBody.getString("type").equalsIgnoreCase("FEATURE")) {
+    String bodyType = requestBody.getString("type");
+    if (bodyType != null && !bodyType.equalsIgnoreCase("FEATURE")) {
       routingContext.fail(new OgcException(400, "Bad Request", "Item type should be Feature"));
       return;
     }
