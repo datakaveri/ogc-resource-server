@@ -6,6 +6,7 @@ import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.pgclient.PgPool;
 import io.vertx.sqlclient.Pool;
+import io.vertx.sqlclient.Row;
 import io.vertx.sqlclient.Tuple;
 import ogc.rs.common.Constants;
 import org.apache.logging.log4j.LogManager;
@@ -30,7 +31,13 @@ public class JobsServiceImpl implements JobsService {
     String userId = requestBody.getString("userId");
     pgPool.withConnection(
       sqlClient -> sqlClient.preparedQuery("Select * from jobs_table where id=$1")
-        .execute(Tuple.of(jobId)).map(s -> s.iterator().next()).onSuccess(row -> {
+        .execute(Tuple.of(jobId)).onSuccess(rows -> {
+          if (rows.size() == 0) {
+            LOGGER.error("Job not found: {}", jobId);
+            promise.fail(Constants.processException404);
+            return;
+          }
+          Row row = rows.iterator().next();
           if (row.getValue("user_id").toString().equals(userId)) {
             JsonObject result = row.toJson();
             result.remove("output");
@@ -46,8 +53,8 @@ public class JobsServiceImpl implements JobsService {
             promise.fail(Constants.processException404);
           }
         }).onFailure(failureHandler -> {
-          LOGGER.error(failureHandler.toString());
-          promise.fail(Constants.processException404);
+          LOGGER.error("Failed to get job status: " + failureHandler.toString());
+          promise.fail(Constants.processException500);
         }));
 
     return promise.future();
@@ -169,7 +176,13 @@ public class JobsServiceImpl implements JobsService {
     String userId = requestBody.getString("userId");
     pgPool.withConnection(
             sqlClient -> sqlClient.preparedQuery("Select * from jobs_table where id=$1")
-                    .execute(Tuple.of(jobId)).map(s -> s.iterator().next()).onSuccess(row -> {
+                    .execute(Tuple.of(jobId)).onSuccess(rows -> {
+                      if (rows.size() == 0) {
+                        LOGGER.error("Job not found: {}", jobId);
+                        promise.fail(Constants.processException404);
+                        return;
+                      }
+                      Row row = rows.iterator().next();
                       if (row.getValue("user_id").toString().equals(userId)) {
                         JsonObject rowJson = row.toJson();
                         JsonObject result = new JsonObject();

@@ -74,6 +74,11 @@ public class StacItemOnboardingAuthZHandler implements Handler<RoutingContext> {
       routingContext.next();
     }).onFailure(err -> {
       LOGGER.error("Failed to fetch item metadata: {}", err.getMessage());
+      /* keep the catalogue's own status (e.g. 404 for an unknown collection); 500 only for unexpected errors */
+      if (err instanceof OgcException) {
+        routingContext.fail(err);
+        return;
+      }
       routingContext.fail(new OgcException(500, "Internal Server Error", "Error fetching item metadata"));
     });
   }
